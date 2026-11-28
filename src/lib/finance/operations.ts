@@ -1,5 +1,5 @@
 import { nextDueDate } from "./dates";
-import type { Budget, Recurring, Transaction, Vault } from "./model";
+import type { Account, Budget, Recurring, Transaction, Vault } from "./model";
 
 export type VaultErrorCode =
   | "invalid"
@@ -29,6 +29,23 @@ export function removeRecord<T extends { id: string }>(records: T[], id: string)
   const result = records.filter((item) => item.id !== id);
   if (result.length === records.length) throw new VaultError("stale");
   return result;
+}
+
+export function putAccount(vault: Vault, account: Account, expected?: Account): Vault {
+  if (expected) {
+    const current = vault.accounts.find(({ id }) => id === account.id);
+    if (
+      !current ||
+      current.id !== expected.id ||
+      current.name !== expected.name ||
+      current.type !== expected.type ||
+      current.opening !== expected.opening ||
+      current.sample !== expected.sample
+    ) {
+      throw new VaultError("stale");
+    }
+  }
+  return { ...vault, accounts: putRecord(vault.accounts, account, !!expected) };
 }
 
 export function removeAccount(vault: Vault, id: string): Vault {

@@ -20,7 +20,7 @@ import {
 import { accountTypes } from "@/lib/finance/catalog";
 import { accountSchema, type Account } from "@/lib/finance/model";
 import { parseMoney } from "@/lib/finance/money";
-import { putRecord, removeAccount } from "@/lib/finance/operations";
+import { putAccount, removeAccount } from "@/lib/finance/operations";
 import { accountBalances } from "@/lib/finance/selectors";
 import { localizedPath } from "@/lib/i18n";
 import { AmountField, DeleteDialog, RecordActions, formValue } from "./forms";
@@ -55,10 +55,7 @@ function AccountEditor({ account, close }: { account?: Account; close: () => voi
     setProblem("");
     if (
       await write.save({
-        update: (vault) => ({
-          ...vault,
-          accounts: putRecord(vault.accounts, result.data, !!account),
-        }),
+        update: (vault) => putAccount(vault, result.data, account),
       })
     )
       close();
