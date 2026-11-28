@@ -6,6 +6,7 @@ import { transactionsCsv } from "../src/lib/finance/export";
 import { emptyVault, vaultSchema } from "../src/lib/finance/model";
 import { parseMoney } from "../src/lib/finance/money";
 import {
+  putAccount,
   putBudget,
   recordPayment,
   removeAccount,
@@ -47,6 +48,20 @@ test("budgets count matching expenses only within the requested month", () => {
   assert.throws(() => putBudget(vault, { ...plans[0], id: "duplicate" }, false), {
     message: "duplicateBudget",
   });
+});
+
+test("a stale account edit cannot overwrite a newer opening balance", () => {
+  const vault = fixture();
+  const account = vault.accounts[0];
+  const updated = putAccount(vault, { ...account, opening: account.opening + 2_000 }, account);
+  assert.throws(() => putAccount(updated, { ...account, name: "Bills" }, account), {
+    message: "stale",
+  });
+  const fresh = updated.accounts[0];
+  assert.equal(
+    putAccount(updated, { ...fresh, name: "Bills" }, fresh).accounts[0].opening,
+    account.opening + 2_000,
+  );
 });
 
 test("a payment records one expense and advances its schedule atomically", () => {
